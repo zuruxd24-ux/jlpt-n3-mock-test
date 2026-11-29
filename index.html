@@ -23,7 +23,7 @@ input,select,textarea{width:100%;background:#101713;color:var(--text);border:1px
 textarea{min-height:130px;resize:vertical}.small{font-size:.82rem}.hidden{display:none!important}.progress{height:7px;background:#34443a;border-radius:20px;overflow:hidden}.progress>div{height:100%;background:var(--green)}
 #timer{font-variant-numeric:tabular-nums;color:var(--green);font-weight:700}.explain{border-left:3px solid var(--green);padding:10px 13px;background:#17221b;margin-top:12px}
 footer{color:var(--muted);font-size:.8rem;text-align:center;padding:25px}
-</style>
+ruby rt{font-size:.65em;color:var(--muted)}\nruby{ruby-position:over;}\n</style>
 </head>
 <body>
 <header><div class="wrap"><div class="row"><div><h1>JLPT N3 MOCK TEST</h1><div class="sub">日本語能力試験 N3 · Latihan & pembahasan</div></div><span class="tag">PRIVATE · LOCAL</span></div></div></header>
@@ -70,6 +70,88 @@ function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
 function renderQuestion(){let q=questions[index];document.getElementById("quizSection").textContent=labels[q.category]||q.category;document.getElementById("questionNo").textContent=`Soal ${index+1} dari ${questions.length}`;document.getElementById("answeredNo").textContent=`Terjawab ${Object.keys(answers).length}`;document.getElementById("bar").style.width=((index+1)/questions.length*100)+"%";document.getElementById("questionText").textContent=q.question;document.getElementById("options").innerHTML=q.options.map((o,i)=>`<button class="option ${answers[q.id]===i?'selected':''}" onclick="choose(${i})"><b>${i+1}.</b> ${esc(o)}</button>`).join("");document.getElementById("timer").textContent=mode==="learn"?"MODE BELAJAR":fmt(seconds)}
 function choose(i){answers[questions[index].id]=i;renderQuestion()}
 function move(d){index=Math.max(0,Math.min(questions.length-1,index+d));renderQuestion()}
+function finishExam(){
+  clearInterval(tick);
+  let correct=0;
+
+  questions.forEach(q=>{
+    if(answers[q.id]===q.answer) correct++;
+  });
+
+  let percent=Math.round(correct/questions.length*100);
+
+  if(mode==="exam"){
+    history.push({
+      date:new Date().toLocaleString("id-ID"),
+      score:correct,
+      total:questions.length,
+      percent
+    });
+    save();
+  }
+
+  show("result");
+
+  document.getElementById("resultSummary").innerHTML=
+    `<h2>${correct} / ${questions.length} benar · ${percent}%</h2>
+    <p class="muted">Ini skor latihan, bukan estimasi resmi kelulusan JLPT.</p>`;
+
+  document.getElementById("review").innerHTML=
+    questions.map((q,i)=>{
+      let a=answers[q.id];
+      let ok=a===q.answer;
+
+      return `<div class="card">
+        <div class="row">
+          <b>Soal ${i+1} · ${labels[q.category]}</b>
+          <span class="tag" style="color:${ok?'var(--green)':'var(--red)'}">
+            ${ok?'Benar':'Perlu dipelajari'}
+          </span>
+        </div>
+
+        <p>${rubyText(q.question)}</p>
+
+        <p class="small">
+          Jawaban kamu:
+          ${a===undefined?'Belum dijawab':rubyText(q.options[a])}
+          <br>
+          Jawaban benar:
+          ${rubyText(q.options[q.answer])}
+        </p>
+
+        <div class="explain">
+          <b>Pembahasan</b>
+          <p>${rubyText(q.explanation||"Pembahasan belum ditambahkan.")}</p>
+        </div>
+      </div>`;
+    }).join("");
+}
+function addQuestion(){let opts=document.getElementById("newOptions").value.split("\n").map(x=>x.trim()).filter(Boolean),a=Number(document.getElementById("newAnswer").value)-1,q=document.getElementById("newQuestion").value.trim();if(!q||opts.length<2||a<0||a>=opts.length){alert("Periksa soal, minimal dua pilihan, dan nomor jawaban.");return}bank.push({id:"q"+Date.now(),category:document.getElementById("newCat").value,question:q,options:opts,answer:a,explanation:document.getElementById("newExplanation").value.trim()});save();alert("Soal tersimpan.");["newQuestion","newOptions","newExplanation"].forEach(id=>document.getElementById(id).value="")}
+function renderBank(){document.getElementById("bankList").innerHTML=bank.map((q,i)=>`<div class="card"><div class="row"><b>${i+1}. ${labels[q.category]}</b><button onclick="deleteQuestion('${q.id}')">Hapus</button></div><div>${esc(q.question)}</div><div class="muted small">${q.options.length} pilihan · ${q.explanation?"Ada pembahasan":"Belum ada pembahasan"}</div></div>`).join("")||"Bank soal masih kosong."}
+function deleteQuestion(id){if(confirm("Hapus soal ini?")){bank=bank.filter(q=>q.id!==id);save();renderBank()}}
+function exportJSON(){let blob=new Blob([JSON.stringify(bank,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="bank-soal-n3.json";a.click();URL.revokeObjectURL(a.href)}
+function importJSON(){let f=document.getElementById("jsonFile").files[0];if(!f){alert("Pilih file JSON dulu.");return}let r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);if(!Array.isArray(data))throw Error("Format harus berupa array");data.forEach(q=>{if(!q.question||!Array.isArray(q.options)||typeof q.answer!=="number"||!labels[q.category])throw Error("Ada format soal yang tidak sesuai")});bank.push(...data.map(q=>({...q,id:q.id||"imp"+Math.random().toString(36).slice(2)})));save();document.getElementById("jsonStatus").textContent=data.length+" soal berhasil diimpor."}catch(e){document.getElementById("jsonStatus").textContent="Gagal: "+e.message}};r.readAsText(f)}
+async function readPDF(){let f=document.getElementById("pdfFile").files[0];if(!f){alert("Pilih PDF dulu.");return}document.getElementById("pdfStatus").textContent="Sedang membaca PDF...";try{if(!window.pdfjsLib){await loadPDFJS()}let data=new Uint8Array(await f.arrayBuffer()),pdf=await pdfjsLib.getDocument({data}).promise,out=[];for(let p=1;p<=pdf.numPages;p++){let page=await pdf.getPage(p),content=await page.getTextContent();out.push(content.items.map(x=>x.str).join(" "))}document.getElementById("pdfText").value=out.join("\n\n");document.getElementById("pdfStatus").textContent=`Berhasil mengambil teks dari ${pdf.numPages} halaman. Periksa hasilnya; soal belum otomatis terstruktur.`}catch(e){document.getElementById("pdfStatus").textContent="PDF gagal dibaca: "+e.message}}
+function loadPDFJS(){return new Promise((resolve,reject)=>{let s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";resolve()};s.onerror=reject;document.head.appendChild(s)})}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function rubyText(s){
+  return String(s ?? "").split(/(\{[^{}|]+\|[^{}]+\})/g).map(part=>{
+    const m=part.match(/^\{([^|]+)\|([^}]+)\}$/);
+    return m
+      ? `<ruby>${esc(m[1])}<rt>${esc(m[2])}</rt></ruby>`
+      : esc(part);
+  }).join("");
+}
+refresh();
+</script></body></html>nar (${h.percent}%)</p>`).join(""):"Belum ada ujian."}
+function startLearning(cat){mode="learn";questions=bank.filter(q=>q.category===cat);if(!questions.length){alert("Belum ada soal di bagian ini.");return}begin()}
+function startExam(){let cat=document.getElementById("examCategory").value;let pool=cat==="all"?bank:bank.filter(q=>q.category===cat);if(!pool.length){alert("Belum ada soal untuk bagian ini. Tambahkan soal dulu.");return}let n=document.getElementById("examCount").value;questions=[...pool].sort(()=>Math.random()-.5).slice(0,n==="all"?pool.length:Number(n));mode="exam";seconds=Number(document.getElementById("examMinutes").value)*60;begin();runTimer()}
+function begin(){answers={};index=0;show("quiz");renderQuestion()}
+function runTimer(){clearInterval(tick);tick=setInterval(()=>{seconds--;document.getElementById("timer").textContent=fmt(seconds);if(seconds<=0){clearInterval(tick);finishExam()}},1000);document.getElementById("timer").textContent=fmt(seconds)}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function renderQuestion(){let q=questions[index];document.getElementById("quizSection").textContent=labels[q.category]||q.category;document.getElementById("questionNo").textContent=`Soal ${index+1} dari ${questions.length}`;document.getElementById("answeredNo").textContent=`Terjawab ${Object.keys(answers).length}`;document.getElementById("bar").style.width=((index+1)/questions.length*100)+"%";document.getElementById("questionText").textContent=q.question;document.getElementById("options").innerHTML=q.options.map((o,i)=>`<button class="option ${answers[q.id]===i?'selected':''}" onclick="choose(${i})"><b>${i+1}.</b> ${esc(o)}</button>`).join("");document.getElementById("timer").textContent=mode==="learn"?"MODE BELAJAR":fmt(seconds)}
+function choose(i){answers[questions[index].id]=i;renderQuestion()}
+function move(d){index=Math.max(0,Math.min(questions.length-1,index+d));renderQuestion()}
 function finishExam(){clearInterval(tick);let correct=0;questions.forEach(q=>{if(answers[q.id]===q.answer)correct++});let percent=Math.round(correct/questions.length*100);if(mode==="exam"){history.push({date:new Date().toLocaleString("id-ID"),score:correct,total:questions.length,percent});save()}show("result");document.getElementById("resultSummary").innerHTML=`<h2>${correct} / ${questions.length} benar · ${percent}%</h2><p class="muted">Ini skor latihan, bukan estimasi resmi kelulusan JLPT.</p>`;document.getElementById("review").innerHTML=questions.map((q,i)=>{let a=answers[q.id],ok=a===q.answer;return `<div class="card"><div class="row"><b>Soal ${i+1} · ${labels[q.category]}</b><span class="tag" style="color:${ok?'var(--green)':'var(--red)'}">${ok?'Benar':'Perlu dipelajari'}</span></div><p>${esc(q.question)}</p><p class="small">Jawaban kamu: ${a===undefined?'Belum dijawab':esc(q.options[a])}<br>Jawaban benar: ${esc(q.options[q.answer])}</p><div class="explain"><b>Pembahasan</b><p>${esc(q.explanation||"Pembahasan belum ditambahkan.")}</p></div></div>`}).join("")}
 function addQuestion(){let opts=document.getElementById("newOptions").value.split("\n").map(x=>x.trim()).filter(Boolean),a=Number(document.getElementById("newAnswer").value)-1,q=document.getElementById("newQuestion").value.trim();if(!q||opts.length<2||a<0||a>=opts.length){alert("Periksa soal, minimal dua pilihan, dan nomor jawaban.");return}bank.push({id:"q"+Date.now(),category:document.getElementById("newCat").value,question:q,options:opts,answer:a,explanation:document.getElementById("newExplanation").value.trim()});save();alert("Soal tersimpan.");["newQuestion","newOptions","newExplanation"].forEach(id=>document.getElementById(id).value="")}
 function renderBank(){document.getElementById("bankList").innerHTML=bank.map((q,i)=>`<div class="card"><div class="row"><b>${i+1}. ${labels[q.category]}</b><button onclick="deleteQuestion('${q.id}')">Hapus</button></div><div>${esc(q.question)}</div><div class="muted small">${q.options.length} pilihan · ${q.explanation?"Ada pembahasan":"Belum ada pembahasan"}</div></div>`).join("")||"Bank soal masih kosong."}
@@ -79,5 +161,13 @@ function importJSON(){let f=document.getElementById("jsonFile").files[0];if(!f){
 async function readPDF(){let f=document.getElementById("pdfFile").files[0];if(!f){alert("Pilih PDF dulu.");return}document.getElementById("pdfStatus").textContent="Sedang membaca PDF...";try{if(!window.pdfjsLib){await loadPDFJS()}let data=new Uint8Array(await f.arrayBuffer()),pdf=await pdfjsLib.getDocument({data}).promise,out=[];for(let p=1;p<=pdf.numPages;p++){let page=await pdf.getPage(p),content=await page.getTextContent();out.push(content.items.map(x=>x.str).join(" "))}document.getElementById("pdfText").value=out.join("\n\n");document.getElementById("pdfStatus").textContent=`Berhasil mengambil teks dari ${pdf.numPages} halaman. Periksa hasilnya; soal belum otomatis terstruktur.`}catch(e){document.getElementById("pdfStatus").textContent="PDF gagal dibaca: "+e.message}}
 function loadPDFJS(){return new Promise((resolve,reject)=>{let s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";resolve()};s.onerror=reject;document.head.appendChild(s)})}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function rubyText(s){
+  return String(s ?? "").split(/(\{[^{}|]+\|[^{}]+\})/g).map(part=>{
+    const m=part.match(/^\{([^|]+)\|([^}]+)\}$/);
+    return m
+      ? `<ruby>${esc(m[1])}<rt>${esc(m[2])}</rt></ruby>`
+      : esc(part);
+  }).join("");
+}
 refresh();
 </script></body></html>
