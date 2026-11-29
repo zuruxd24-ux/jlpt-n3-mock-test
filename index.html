@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JLPT N3 Mock Test</title>
+<style>
+:root{--bg:#111714;--panel:#1b2420;--panel2:#222e28;--text:#edf3ee;--muted:#aab8af;--green:#75c99a;--line:#34443a;--red:#ff8e8e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,sans-serif}
+header{padding:20px 16px;background:#17231d;border-bottom:1px solid var(--line)}.wrap{max-width:850px;margin:auto;padding:16px}
+h1{font-size:1.45rem;margin:0}h2{font-size:1.15rem;margin:0 0 12px}h3{font-size:1rem;margin:0 0 8px}
+.sub,.muted{color:var(--muted);font-size:.9rem}.tag{display:inline-block;border:1px solid #42634e;color:var(--green);border-radius:99px;padding:2px 9px;font-size:.75rem}
+nav{display:flex;gap:8px;overflow:auto;padding:12px 16px;background:#141c18;position:sticky;top:0;z-index:2}
+button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 13px;border-radius:10px;font-weight:600;cursor:pointer}
+button.primary{background:#286b47;border-color:#286b47;color:white}button:disabled{opacity:.45;cursor:not-allowed}
+nav button{white-space:nowrap}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.tile{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left}
+.tile strong{display:block;font-size:1.1rem}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.option{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;margin:8px 0;padding:13px;background:#202b25}
+.option.selected{border-color:var(--green);background:#263b2e}.option.correct{border-color:var(--green)}.option.wrong{border-color:var(--red)}
+input,select,textarea{width:100%;background:#101713;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px;font:inherit;margin:5px 0 12px}
+textarea{min-height:130px;resize:vertical}.small{font-size:.82rem}.hidden{display:none!important}.progress{height:7px;background:#34443a;border-radius:20px;overflow:hidden}.progress>div{height:100%;background:var(--green)}
+#timer{font-variant-numeric:tabular-nums;color:var(--green);font-weight:700}.explain{border-left:3px solid var(--green);padding:10px 13px;background:#17221b;margin-top:12px}
+footer{color:var(--muted);font-size:.8rem;text-align:center;padding:25px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="row"><div><h1>JLPT N3 MOCK TEST</h1><div class="sub">日本語能力試験 N3 · Latihan & pembahasan</div></div><span class="tag">PRIVATE · LOCAL</span></div></div></header>
+<nav>
+<button onclick="show('home')">Beranda</button><button onclick="show('examSetup')">Mulai ujian</button><button onclick="show('library')">Bank soal</button><button onclick="show('import')">Impor PDF / JSON</button>
+</nav>
+<main class="wrap">
+<section id="home">
+<div class="card"><h2>Selamat belajar!</h2><p class="muted">Latihan N3 dari bank soal sendiri. Hasil dan data tersimpan di browser perangkat ini.</p><div class="grid"><div class="tile"><span class="muted small">Total soal</span><strong id="totalCount">0</strong></div><div class="tile"><span class="muted small">Riwayat ujian</span><strong id="historyCount">0</strong></div></div></div>
+<div class="card"><h2>Pilih cara belajar</h2><div class="grid"><button class="tile" onclick="startLearning('kotoba')"><strong>文字・語彙</strong><span class="muted">Kotoba & kanji</span></button><button class="tile" onclick="startLearning('bunpou')"><strong>文法</strong><span class="muted">Bunpou</span></button><button class="tile" onclick="startLearning('dokkai')"><strong>読解</strong><span class="muted">Dokkai</span></button><button class="tile" onclick="startLearning('choukai')"><strong>聴解</strong><span class="muted">Choukai</span></button></div></div>
+<div class="card"><h2>Riwayat terakhir</h2><div id="historyList" class="muted">Belum ada ujian.</div></div>
+</section>
+<section id="examSetup" class="hidden">
+<div class="card"><h2>Atur simulasi</h2><label>Bagian ujian</label><select id="examCategory"><option value="all">Semua bagian</option><option value="kotoba">文字・語彙</option><option value="bunpou">文法</option><option value="dokkai">読解</option><option value="choukai">聴解</option></select><label>Jumlah soal</label><select id="examCount"><option>10</option><option>20</option><option>30</option><option>50</option><option value="all">Semua soal tersedia</option></select><label>Waktu (menit)</label><select id="examMinutes"><option>15</option><option selected>30</option><option>45</option><option>60</option><option>70</option></select><button class="primary" onclick="startExam()">Mulai simulasi</button></div>
+</section>
+<section id="quiz" class="hidden">
+<div class="card"><div class="row"><span id="quizSection" class="tag"></span><span id="timer">30:00</span></div><div class="progress" style="margin:14px 0"><div id="bar" style="width:0%"></div></div><div class="row"><span id="questionNo" class="muted"></span><span id="answeredNo" class="muted"></span></div><h2 id="questionText" style="margin-top:15px"></h2><div id="options"></div><div class="row" style="margin-top:16px"><button onclick="move(-1)">Sebelumnya</button><button class="primary" onclick="move(1)">Selanjutnya</button></div><div style="margin-top:16px"><button onclick="finishExam()">Selesaikan ujian</button></div></div>
+</section>
+<section id="result" class="hidden"><div class="card"><h2>Hasil simulasi</h2><div id="resultSummary"></div><div id="review"></div><button class="primary" onclick="show('home')">Kembali ke beranda</button></div></section>
+<section id="library" class="hidden"><div class="card"><div class="row"><h2>Bank soal</h2><button onclick="exportJSON()">Ekspor JSON</button></div><div id="bankList"></div></div><div class="card"><h2>Tambah soal manual</h2><label>Bagian</label><select id="newCat"><option value="kotoba">Kotoba</option><option value="bunpou">Bunpou</option><option value="dokkai">Dokkai</option><option value="choukai">Choukai</option></select><label>Pertanyaan</label><textarea id="newQuestion" placeholder="Masukkan teks soal Jepang"></textarea><label>Pilihan jawaban (satu per baris, minimal 2)</label><textarea id="newOptions" placeholder="Pilihan 1&#10;Pilihan 2&#10;Pilihan 3&#10;Pilihan 4"></textarea><label>Nomor jawaban benar (mulai dari 1)</label><input id="newAnswer" type="number" min="1" value="2"><label>Pembahasan bahasa Indonesia</label><textarea id="newExplanation" placeholder="Arti, rumus, nuansa, contoh, dan alasan jawaban..."></textarea><button class="primary" onclick="addQuestion()">Simpan soal</button></div></section>
+<section id="import" class="hidden">
+<div class="card"><h2>Impor PDF</h2><p class="muted small">PDF.js akan mengambil teks dari PDF berbasis teks. Hasil ekstraksi perlu diperiksa dan disusun menjadi soal di bank soal. PDF scan/gambar memerlukan OCR terpisah.</p><input type="file" id="pdfFile" accept="application/pdf"><button onclick="readPDF()">Ekstrak teks PDF</button><label>Hasil ekstraksi (bisa disalin)</label><textarea id="pdfText" placeholder="Teks PDF akan muncul di sini..."></textarea><p id="pdfStatus" class="muted small"></p></div>
+<div class="card"><h2>Impor bank soal JSON</h2><p class="muted small">Gunakan ini untuk memasukkan soal yang dibuat dengan Claude. Format JSON ada di panduan README.</p><input type="file" id="jsonFile" accept=".json,application/json"><button class="primary" onclick="importJSON()">Impor JSON</button><p id="jsonStatus" class="muted small"></p></div>
+</section>
+</main><footer>Data tersimpan di browser ini. Ekspor JSON secara berkala sebagai cadangan.</footer>
+<script>
+const seed=[
+{id:"k1",category:"kotoba",question:"彼は仕事に熱心だ。",options:["仕事をすぐに辞めた。","仕事に一生懸命取り組んでいる。","仕事に興味がない。","仕事を忘れてしまった。"],answer:1,explanation:"熱心（ねっしん） berarti tekun atau bersungguh-sungguh. Dipakai untuk orang yang serius dalam pekerjaan, belajar, atau kegiatan. Contoh: 勉強に熱心だ = tekun belajar. Pilihan 2 paling dekat maknanya dengan 熱心."},
+{id:"b1",category:"bunpou",question:"雨が降っている（　　　）、出かけなければならない。",options:["ので","のに","ために","ように"],answer:1,explanation:"～のに berarti 'padahal/meskipun' dan menunjukkan keadaan yang berlawanan dengan dugaan. Rumus: bentuk biasa + のに; な-adj + な + のに; N + な + のに. ので berarti 'karena', jadi tidak cocok untuk pertentangan."},
+{id:"d1",category:"dokkai",question:"田中さんは毎朝早く起きて、駅まで歩いています。健康のために、車を使わないそうです。田中さんは何のために歩いていますか。",options:["電車に乗りたいから","健康のため","駅が遠いから","車が壊れたから"],answer:1,explanation:"Inti bacaan: 田中さん berjalan ke stasiun demi kesehatan. 健康のために berarti 'demi kesehatan'. Jawaban 2 sesuai informasi yang tertulis."},
+{id:"c1",category:"choukai",question:"（音声問題の例）女：週末、何をしますか。男：日曜日は友達と映画を見る予定です。男の人は日曜日に何をしますか。",options:["友達と映画を見る","家で勉強する","仕事をする","旅行に行く"],answer:0,explanation:"Kata kunci: 日曜日は友達と映画を見る予定です = Hari Minggu berencana menonton film bersama teman. Ini contoh berbasis transkrip, belum memakai audio."}
+];
+let bank=JSON.parse(localStorage.getItem("n3bank")||"null")||seed;
+let history=JSON.parse(localStorage.getItem("n3history")||"[]"), questions=[], answers={}, index=0, seconds=0, tick=null, mode="exam";
+const labels={kotoba:"文字・語彙",bunpou:"文法",dokkai:"読解",choukai:"聴解"};
+function save(){localStorage.setItem("n3bank",JSON.stringify(bank));localStorage.setItem("n3history",JSON.stringify(history));refresh()}
+function show(id){document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));document.getElementById(id).classList.remove("hidden");if(id==="library")renderBank();if(id==="home")refresh()}
+function refresh(){document.getElementById("totalCount").textContent=bank.length;document.getElementById("historyCount").textContent=history.length;document.getElementById("historyList").innerHTML=history.length?history.slice(-5).reverse().map(h=>`<p>${h.date} · ${h.score}/${h.total} benar (${h.percent}%)</p>`).join(""):"Belum ada ujian."}
+function startLearning(cat){mode="learn";questions=bank.filter(q=>q.category===cat);if(!questions.length){alert("Belum ada soal di bagian ini.");return}begin()}
+function startExam(){let cat=document.getElementById("examCategory").value;let pool=cat==="all"?bank:bank.filter(q=>q.category===cat);if(!pool.length){alert("Belum ada soal untuk bagian ini. Tambahkan soal dulu.");return}let n=document.getElementById("examCount").value;questions=[...pool].sort(()=>Math.random()-.5).slice(0,n==="all"?pool.length:Number(n));mode="exam";seconds=Number(document.getElementById("examMinutes").value)*60;begin();runTimer()}
+function begin(){answers={};index=0;show("quiz");renderQuestion()}
+function runTimer(){clearInterval(tick);tick=setInterval(()=>{seconds--;document.getElementById("timer").textContent=fmt(seconds);if(seconds<=0){clearInterval(tick);finishExam()}},1000);document.getElementById("timer").textContent=fmt(seconds)}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function renderQuestion(){let q=questions[index];document.getElementById("quizSection").textContent=labels[q.category]||q.category;document.getElementById("questionNo").textContent=`Soal ${index+1} dari ${questions.length}`;document.getElementById("answeredNo").textContent=`Terjawab ${Object.keys(answers).length}`;document.getElementById("bar").style.width=((index+1)/questions.length*100)+"%";document.getElementById("questionText").textContent=q.question;document.getElementById("options").innerHTML=q.options.map((o,i)=>`<button class="option ${answers[q.id]===i?'selected':''}" onclick="choose(${i})"><b>${i+1}.</b> ${esc(o)}</button>`).join("");document.getElementById("timer").textContent=mode==="learn"?"MODE BELAJAR":fmt(seconds)}
+function choose(i){answers[questions[index].id]=i;renderQuestion()}
+function move(d){index=Math.max(0,Math.min(questions.length-1,index+d));renderQuestion()}
+function finishExam(){clearInterval(tick);let correct=0;questions.forEach(q=>{if(answers[q.id]===q.answer)correct++});let percent=Math.round(correct/questions.length*100);if(mode==="exam"){history.push({date:new Date().toLocaleString("id-ID"),score:correct,total:questions.length,percent});save()}show("result");document.getElementById("resultSummary").innerHTML=`<h2>${correct} / ${questions.length} benar · ${percent}%</h2><p class="muted">Ini skor latihan, bukan estimasi resmi kelulusan JLPT.</p>`;document.getElementById("review").innerHTML=questions.map((q,i)=>{let a=answers[q.id],ok=a===q.answer;return `<div class="card"><div class="row"><b>Soal ${i+1} · ${labels[q.category]}</b><span class="tag" style="color:${ok?'var(--green)':'var(--red)'}">${ok?'Benar':'Perlu dipelajari'}</span></div><p>${esc(q.question)}</p><p class="small">Jawaban kamu: ${a===undefined?'Belum dijawab':esc(q.options[a])}<br>Jawaban benar: ${esc(q.options[q.answer])}</p><div class="explain"><b>Pembahasan</b><p>${esc(q.explanation||"Pembahasan belum ditambahkan.")}</p></div></div>`}).join("")}
+function addQuestion(){let opts=document.getElementById("newOptions").value.split("\n").map(x=>x.trim()).filter(Boolean),a=Number(document.getElementById("newAnswer").value)-1,q=document.getElementById("newQuestion").value.trim();if(!q||opts.length<2||a<0||a>=opts.length){alert("Periksa soal, minimal dua pilihan, dan nomor jawaban.");return}bank.push({id:"q"+Date.now(),category:document.getElementById("newCat").value,question:q,options:opts,answer:a,explanation:document.getElementById("newExplanation").value.trim()});save();alert("Soal tersimpan.");["newQuestion","newOptions","newExplanation"].forEach(id=>document.getElementById(id).value="")}
+function renderBank(){document.getElementById("bankList").innerHTML=bank.map((q,i)=>`<div class="card"><div class="row"><b>${i+1}. ${labels[q.category]}</b><button onclick="deleteQuestion('${q.id}')">Hapus</button></div><div>${esc(q.question)}</div><div class="muted small">${q.options.length} pilihan · ${q.explanation?"Ada pembahasan":"Belum ada pembahasan"}</div></div>`).join("")||"Bank soal masih kosong."}
+function deleteQuestion(id){if(confirm("Hapus soal ini?")){bank=bank.filter(q=>q.id!==id);save();renderBank()}}
+function exportJSON(){let blob=new Blob([JSON.stringify(bank,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="bank-soal-n3.json";a.click();URL.revokeObjectURL(a.href)}
+function importJSON(){let f=document.getElementById("jsonFile").files[0];if(!f){alert("Pilih file JSON dulu.");return}let r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);if(!Array.isArray(data))throw Error("Format harus berupa array");data.forEach(q=>{if(!q.question||!Array.isArray(q.options)||typeof q.answer!=="number"||!labels[q.category])throw Error("Ada format soal yang tidak sesuai")});bank.push(...data.map(q=>({...q,id:q.id||"imp"+Math.random().toString(36).slice(2)})));save();document.getElementById("jsonStatus").textContent=data.length+" soal berhasil diimpor."}catch(e){document.getElementById("jsonStatus").textContent="Gagal: "+e.message}};r.readAsText(f)}
+async function readPDF(){let f=document.getElementById("pdfFile").files[0];if(!f){alert("Pilih PDF dulu.");return}document.getElementById("pdfStatus").textContent="Sedang membaca PDF...";try{if(!window.pdfjsLib){await loadPDFJS()}let data=new Uint8Array(await f.arrayBuffer()),pdf=await pdfjsLib.getDocument({data}).promise,out=[];for(let p=1;p<=pdf.numPages;p++){let page=await pdf.getPage(p),content=await page.getTextContent();out.push(content.items.map(x=>x.str).join(" "))}document.getElementById("pdfText").value=out.join("\n\n");document.getElementById("pdfStatus").textContent=`Berhasil mengambil teks dari ${pdf.numPages} halaman. Periksa hasilnya; soal belum otomatis terstruktur.`}catch(e){document.getElementById("pdfStatus").textContent="PDF gagal dibaca: "+e.message}}
+function loadPDFJS(){return new Promise((resolve,reject)=>{let s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";resolve()};s.onerror=reject;document.head.appendChild(s)})}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+refresh();
+</script></body></html>
